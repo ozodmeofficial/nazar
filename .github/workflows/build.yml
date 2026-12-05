@@ -1,0 +1,110 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tizim paketlari
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libssl-dev libx11-dev libxtst-dev \
+            libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 libxcb-cursor0
+
+      - name: Qt o'rnatish
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+
+      - name: Konfiguratsiya
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Kompilyatsiya
+        run: cmake --build build --parallel
+
+      - name: Core testlari
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Paketlash
+        run: |
+          mkdir -p dist
+          for f in build/src/agent/nazar-agent build/src/master/nazar-master; do
+            if [ -f "$f" ]; then cp "$f" dist/; fi
+          done
+          cp README.md dist/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazar-linux-x64
+          path: dist/
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MSVC muhiti
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Qt o'rnatish
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: OpenSSL
+        shell: pwsh
+        run: |
+          $candidates = @("C:\Program Files\OpenSSL", "C:\Program Files\OpenSSL-Win64")
+          $root = $candidates | Where-Object { Test-Path "$_\include\openssl\evp.h" } | Select-Object -First 1
+          if (-not $root) {
+            choco install openssl -y --no-progress
+            $root = $candidates | Where-Object { Test-Path "$_\include\openssl\evp.h" } | Select-Object -First 1
+          }
+          Write-Host "OpenSSL: $root"
+          "OPENSSL_ROOT_DIR=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Konfiguratsiya
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Kompilyatsiya
+        run: cmake --build build --parallel
+
+      - name: Core testlari
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:OPENSSL_ROOT_DIR\bin;$env:PATH"
+          ctest --test-dir build --output-on-failure
+
+      - name: Paketlash (windeployqt + OpenSSL DLL)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($exe in @("build\src\agent\nazar-agent.exe", "build\src\master\nazar-master.exe")) {
+            if (Test-Path $exe) { Copy-Item $exe dist\ }
+          }
+          $exes = Get-ChildItem dist\*.exe
+          if ($exes) {
+            windeployqt --release --no-translations --no-opengl-sw --dir dist $exes.FullName
+            Copy-Item "$env:OPENSSL_ROOT_DIR\bin\libcrypto-3-x64.dll" dist\ -ErrorAction SilentlyContinue
+          }
+          if (Test-Path README.md) { Copy-Item README.md dist\ }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazar-windows-x64
+          path: dist/
