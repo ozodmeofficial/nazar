@@ -51,6 +51,7 @@ jobs:
           "$M" --screenshot dist/screenshot-master.png --screenshot-delay 9000
           kill $AP || true
           ls -la dist
+          echo "SCREENSHOT_B64:$(base64 -w0 dist/screenshot-master.png)"
 
       - name: Paketlash
         run: |

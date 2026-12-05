@@ -339,7 +339,7 @@ void MainWindow::openRemote(Computer* c, bool control)
         QMessageBox::information(this, tr("Nazar"), tr("%1 hozir oflayn.").arg(c->displayName()));
         return;
     }
-    auto* w = new RemoteWindow(m_manager, c, control);
+    auto* w = new RemoteWindow(m_manager, c, control, this);
     w->show();
 }
 
