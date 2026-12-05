@@ -1,3 +1,12 @@
 add_executable(core_tests core_tests.cpp)
 target_link_libraries(core_tests PRIVATE nazar_core)
 add_test(NAME core_tests COMMAND core_tests)
+
+if(TARGET nazar_common AND TARGET nazar-agent)
+    add_executable(integration_tests integration_tests.cpp)
+    target_link_libraries(integration_tests PRIVATE nazar_common)
+    target_compile_definitions(integration_tests PRIVATE NAZAR_AGENT_PATH="$<TARGET_FILE:nazar-agent>")
+    add_dependencies(integration_tests nazar-agent)
+    add_test(NAME integration_tests COMMAND integration_tests)
+    set_tests_properties(integration_tests PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
