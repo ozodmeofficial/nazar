@@ -115,11 +115,46 @@ jobs:
           $exes = Get-ChildItem dist\*.exe
           if ($exes) {
             windeployqt --release --no-translations --no-opengl-sw --dir dist $exes.FullName
-            Copy-Item "$env:OPENSSL_ROOT_DIR\bin\libcrypto-3-x64.dll" dist\ -ErrorAction SilentlyContinue
+            Copy-Item "$env:OPENSSL_ROOT_DIR\bin\libcrypto-3-x64.dll" dist\
+            # MSVC runtime — maktab kompyuterlarida VC++ Redistributable bo'lmasligi mumkin
+            $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter "Microsoft.VC*.CRT" | Select-Object -First 1
+            if ($crt) { Copy-Item "$($crt.FullName)\*.dll" dist\ }
+            Remove-Item dist\vc_redist*.exe -ErrorAction SilentlyContinue
           }
+          Get-ChildItem dist | Format-Table Name, Length
           if (Test-Path README.md) { Copy-Item README.md dist\ }
 
       - uses: actions/upload-artifact@v4
         with:
           name: nazar-windows-x64
           path: dist/
+
+  release:
+    needs: [ linux, windows ]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+
+      - name: Arxivlash
+        run: |
+          mv art/nazar-windows-x64 Nazar
+          rm -f Nazar/screenshot-master.png
+          zip -qr Nazar-windows-x64.zip Nazar
+          mv art/nazar-linux-x64 Nazar-linux
+          zip -qr Nazar-linux-x64.zip Nazar-linux
+          ls -la *.zip
+
+      - name: "Release: latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create latest Nazar-windows-x64.zip Nazar-linux-x64.zip \
+            -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Nazar — so'nggi build" \
+            --notes "Avtomatik build: ${{ github.sha }}. Windows uchun Nazar-windows-x64.zip ni yuklab oling: ustozga nazar-master.exe, o'quvchilarga nazar-agent.exe."
