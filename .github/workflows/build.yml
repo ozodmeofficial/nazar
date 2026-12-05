@@ -36,6 +36,22 @@ jobs:
       - name: Core testlari
         run: ctest --test-dir build --output-on-failure
 
+      - name: Ustoz + agent birga (E2E skrinshot)
+        run: |
+          sudo apt-get install -y fonts-dejavu-core fonts-noto-color-emoji || true
+          export QT_QPA_PLATFORM=offscreen
+          export HOME=$(mktemp -d)
+          M=$(find build -maxdepth 4 -type f -name nazar-master | head -1)
+          A=$(find build -maxdepth 4 -type f -name nazar-agent | head -1)
+          KEY=$("$M" --print-key)
+          echo "Sinf kaliti: $KEY"
+          "$A" --key "$KEY" --autostart off &
+          AP=$!
+          mkdir -p dist
+          "$M" --screenshot dist/screenshot-master.png --screenshot-delay 9000
+          kill $AP || true
+          ls -la dist
+
       - name: Paketlash
         run: |
           mkdir -p dist
