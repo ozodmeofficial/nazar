@@ -8,6 +8,15 @@ IP manzil ham, MAC manzil ham kiritilmaydi: kompyuterlar lokal tarmoqda o'zi top
 | `nazar-master` | Ustoz | Kompyuterlar paneli, ekranlarni ko'rish va boshqarish, demo, qulflash, fayl yuborish... |
 | `nazar-agent`  | O'quvchi | Fonda ishlaydi, ustoz buyruqlarini bajaradi, tray'da "✋ qo'l ko'tarish" tugmasi bor |
 
+## Yuklab olish
+
+**Windows:** [Nazar-windows-x64.zip](https://github.com/ozodmeofficial/nazar/releases/download/latest/Nazar-windows-x64.zip)
+— arxivni oching, ichida `nazar-master.exe` (ustoz) va `nazar-agent.exe` (o'quvchi) bor.
+Qo'shimcha hech narsa o'rnatish shart emas (Qt, OpenSSL va VC++ runtime ichida).
+
+Har bir `main` ga push'dan keyin GitHub Actions dasturni qayta yig'adi, barcha testlarni (Windows va Linux'da)
+o'tkazadi va shu havoladagi faylni yangilaydi.
+
 ## Qanday ishlatiladi (3 qadam)
 
 1. **Ustoz kompyuteri:** `nazar-master.exe` ni ishga tushiring. Birinchi marta **sinf kaliti** ko'rsatiladi,
