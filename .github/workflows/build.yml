@@ -39,9 +39,8 @@ jobs:
       - name: Paketlash
         run: |
           mkdir -p dist
-          for f in build/src/agent/nazar-agent build/src/master/nazar-master; do
-            if [ -f "$f" ]; then cp "$f" dist/; fi
-          done
+          find build -maxdepth 4 -type f \( -name nazar-agent -o -name nazar-master \) -exec cp {} dist/ \;
+          ls -la dist
           cp README.md dist/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
@@ -94,9 +93,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          foreach ($exe in @("build\src\agent\nazar-agent.exe", "build\src\master\nazar-master.exe")) {
-            if (Test-Path $exe) { Copy-Item $exe dist\ }
-          }
+          Get-ChildItem build -Recurse -Depth 4 -Include nazar-agent.exe, nazar-master.exe |
+            ForEach-Object { Copy-Item $_.FullName dist\ }
           $exes = Get-ChildItem dist\*.exe
           if ($exes) {
             windeployqt --release --no-translations --no-opengl-sw --dir dist $exes.FullName
